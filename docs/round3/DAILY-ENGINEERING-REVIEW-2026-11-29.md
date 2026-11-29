@@ -74,6 +74,12 @@ These are configuration/authorization findings. No cross-workspace data disclosu
 5. Test real Storage upload/download/delete and Realtime delivery on a disposable environment.
 6. Keep the hosted project untouched until a separate, explicit release authorization.
 
+### M4 failure-path risk — source deletion is not yet recoverable
+- `deleteWorkspaceSource()` reads `source_files`, removes Storage objects first, then deletes the `sources` row without selecting/validating an affected row. A PostgREST RLS-filtered DELETE can return no error and zero rows; after Storage removal the source metadata may remain while its object is gone.
+- The hosted FK `source_files(workspace_id, source_id) -> sources(workspace_id, id)` is `ON DELETE CASCADE`. Reversing the order blindly would instead risk orphaning private Storage objects if cleanup fails after the database deletion.
+- This is a code-path consistency risk, not a reproduced live incident. The safe follow-up is a durable cleanup/outbox or explicit compensation design with failure-injection tests; do not make a simple reorder-only patch.
+
+
 ## User action
 
 No action is needed for migration recovery; the exact SQL was retrieved from the connected migration ledger. Render read-only monitoring remains paused pending confirmation of the workspace `Sakshamm's workspace`.
