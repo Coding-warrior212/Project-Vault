@@ -263,6 +263,10 @@ BEGIN
     RAISE EXCEPTION 'Service role must not execute workspace owner RPCs that accept caller-supplied actor IDs';
   END IF;
 
+  IF has_function_privilege('service_role', 'public.change_workspace_member_role_atomic(text,uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Service role must not execute the browser-authenticated member-role RPC';
+  END IF;
+
   SELECT p.proname INTO v_bad
   FROM pg_proc p
   JOIN pg_namespace n ON n.oid = p.pronamespace
@@ -271,7 +275,6 @@ BEGIN
     AND has_function_privilege('service_role', p.oid, 'EXECUTE')
     AND p.proname NOT IN (
       'broadcast_workspace_delete',
-      'change_workspace_member_role_atomic',
       'get_workspace_role',
       'has_workspace_role',
       'is_authenticated_non_demo',
