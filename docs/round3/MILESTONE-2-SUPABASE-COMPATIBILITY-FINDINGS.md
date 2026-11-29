@@ -1,6 +1,6 @@
 # ProjectVault Round 3 — Supabase Compatibility Findings
 
-**Reviewed:** 2026-11-26 (latest hosted audit; earlier dated sections are historical)  
+**Reviewed:** 2026-11-29 (latest hosted audit; earlier dated sections are historical)  
 **Branch:** `round3-development`  
 **Status:** Review notes — do not apply migration to the hosted project.
 
@@ -657,3 +657,38 @@ The current `server/geminiAuth.test.ts` tests the non-anonymous user-shape helpe
 - Security Advisor: 9 authenticated SECURITY DEFINER warnings, 1 leaked-password-protection warning (free-tier limitation; no upgrade), and 1 informational finding for the inaccessible private capability table. Performance Advisor: 15 unindexed foreign keys and 9 unused indexes. Health Advisor: no lints.
 
 **Milestone 2 remains OPEN — no managed Supabase compatibility/security sign-off.** Hosted ACL/default-privilege drift, hosted owner guard, exact migration-history reconciliation, PostgREST transaction-bound capability behavior, all-role/tenant isolation, invite concurrency, Storage API lifecycle, real Realtime revocation, and two-session owner concurrency remain unverified. No hosted migration, DDL/DML, Auth/Storage configuration change, secret change, deployment, merge, or paid resource was used.
+
+
+## Read-only audit and migration recovery — 2026-11-29
+
+### Exact hosted migration source recovered
+The hosted migration ledger exposes `supabase_migrations.schema_migrations.statements`. A read-only query retrieved the exact single SQL statement for version `20261116131735`, name `restrict_security_definer_function_execution`. That exact SQL has been restored to the development branch as:
+
+`supabase/migrations/20261116131735_restrict_security_definer_function_execution.sql`
+
+A content comparison was also run for the other ten hosted migration records: each hosted `statements` value matched the branch migration file with the corresponding name byte-for-byte. This resolves the missing-source question; no user-supplied SQL is required.
+
+**Important remaining distinction:** the first ten branch migration filenames have timestamp prefixes different from their hosted version IDs, even though their SQL contents match exactly. Development currently has 18 files, hosted history has 11 records, and `main` has 10 files. Seven development-only migrations remain. Do not run `supabase db push` or apply any migration to the connected project until the version-prefix mapping is deliberately reconciled and reviewed.
+
+### Service-role RPC least-privilege review
+The hosted `change_workspace_member_role_atomic(text,uuid,text)` function requires a real authenticated non-demo user and derives the actor from `auth.uid()`. The only inspected application call is from `SettingsPage.tsx` using the authenticated browser Supabase client; no server route uses service-role execution for this RPC.
+
+Development migration `20261129110000_revoke_service_role_member_role_rpc.sql` revokes the unnecessary service-role grant. `supabase/tests/round3_schema_assertions.sql` now checks that the service role cannot execute it. The migration is included in the successful PostgreSQL 17 CI run. The live project remains unchanged.
+
+### Effective hosted default ACLs
+Read-only PostgreSQL catalog checks show:
+- Public-schema default tables and sequences grant privileges to `anon`, `authenticated`, and `service_role`.
+- Explicit public-schema function defaults grant EXECUTE to those API roles.
+- PostgreSQL's built-in global function default remains `{=X/postgres,postgres=X/postgres}`; the empty grantee is PUBLIC. A schema-specific REVOKE cannot cancel this global default.
+- Development migration `20261124110000_restrict_public_default_privileges.sql` revokes the global PUBLIC function default and the public-schema API-role defaults. It has not been applied to the hosted project.
+
+### Current hosted owner and access controls
+- `workspace_members_delete_policy` still does not exclude `role='owner'`.
+- Hosted `enforce_workspace_member_guards()` lacks `OWNER_DELETE_REQUIRES_TRANSFER`.
+- Hosted `service_role` still has EXECUTE on the two actor-ID workspace RPCs and the browser-authenticated member-role RPC; development revokes all three.
+- The project remains `ACTIVE_HEALTHY`, PostgreSQL 17.11.0.019, with 14/14 public application tables RLS-enabled, 14 anon SELECT grants, ten anon SELECT policies, a private 50 MiB source bucket, and 11 Realtime publication tables.
+
+### CI evidence
+Code-bearing head `eed61ea115f0a60ba144b5632ddaa798f6b7f678` passed [GitHub Actions #46229530248](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46229530248): both PostgreSQL 17 and application jobs succeeded, including all 18 development migrations, schema/adversarial assertions, server tests, typecheck, production build, and Playwright E2E.
+
+**Milestone 2 remains OPEN — no managed Supabase compatibility/security sign-off.** No hosted DDL/DML, migration, Auth/Storage setting, secret, deployment, merge, or paid resource was changed.

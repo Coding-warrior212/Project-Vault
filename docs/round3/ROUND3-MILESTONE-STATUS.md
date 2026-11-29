@@ -1,15 +1,15 @@
 # ProjectVault Round 3 — Milestone Status
 
-**Snapshot:** 2026-11-28  
+**Snapshot:** 2026-11-29  
 **Repository:** `Coding-warrior212/Project-Vault`  
 **Working branch:** `round3-development`  
 **Release constraints:** free-only; do not modify live Supabase schema/data, deploy, merge, or change secrets.
 
 ## Executive status
 
-The current `round3-development` head is `262548465dfd1675ff7fa5c2e5d2aa717781f072`. Compared with `main`, GitHub reports the branch as diverged: **313 commits ahead, 3 behind**, with merge base `67cd33b0a003c7590c12f5d18a5b2a316167a1ea`. Branch protection remains disabled; PR #3 remains open against `main` from a separate branch.
+At the start of the 2026-11-29 review, the code-bearing `round3-development` head was `eed61ea115f0a60ba144b5632ddaa798f6b7f678`. Compared with `main` (`5f3657cffe0fada2ebb22a32814492dd1c48965c`), GitHub reports the branch as diverged: **317 commits ahead, 3 behind**, with merge base `67cd33b0a003c7590c12f5d18a5b2a316167a1ea`. Branch protection remains disabled; PR #3 remains open against `main` from `fix/oauth-invite-reliability`. This review adds a documentation-only commit after the code-bearing head.
 
-The previous branch head `60b42c6800b722a6d9b2f09e6c9569cbde92cac9` passed both jobs in [#45949510921](https://github.com/Coding-warrior212/Project-Vault/actions/runs/45949510921). On 2026-11-28, three new code commits add exact affected-row checks for single and batch workspace upserts. Their tests are included in `npm run test:server`; **fresh CI for the new code head has not yet been verified**. Do not reuse the earlier green run as evidence for these changes.
+The code-bearing head `eed61ea115f0a60ba144b5632ddaa798f6b7f678` passed both jobs in [#46229530248](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46229530248). The run applied all 18 development migrations in disposable PostgreSQL 17, passed schema/adversarial assertions, server tests, TypeScript, production build, Chromium setup, and Playwright E2E. The prior documentation head `904a8aaba14f332a06e29ccb008a77478a9f55b3` also passed both jobs in [#46111562404](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46111562404).
 
 The connected Supabase project `asjxqshuvepjsqzttafc` is `ACTIVE_HEALTHY` on PostgreSQL 17.11.0.019. Fresh read-only checks confirm 14 public application tables with RLS enabled on 14/14, 56 policies, 11 hosted migration records, 11 Realtime publication tables, and a private `projectvault-sources` bucket. Hosted anonymous SELECT grants remain on all 14 application tables; ten SELECT policies include `anon`. The hosted `postgres` defaults retain API-role grants for future public tables/sequences/functions and PostgreSQL's built-in global PUBLIC EXECUTE default. The hosted membership DELETE policy and trigger still lack the development atomic-owner guard, and `service_role` can still execute the two actor-ID workspace RPCs. Development contains corrective migrations; none has been applied to the hosted project.
 
@@ -20,12 +20,12 @@ The connected Supabase project `asjxqshuvepjsqzttafc` is `ACTIVE_HEALTHY` on Pos
 | # | Milestone | Status | Verified progress | Remaining gates |
 |---|---|---|---|---|
 | 1 | Development foundation | In progress | Branch remains diverged from `main`; latest code-bearing head `38f57d0` passed CI and subsequent review commits are documentation-only. Branch protection is disabled; use the live branch page for exact commit counts. PRs #1, #2 and #4 merged; #3 remains open against `main` from a separate branch. The same Google OAuth thrown-error fix is already present in development. | Reconcile diverged history; decide branch governance; review bundle-size warning. |
-| 2 | Supabase foundation | **Open — no sign-off** | Hosted: 14 public tables, RLS 14/14, 56 policies, 11 migration records, private capability schema inaccessible. Fresh checks confirm anon SELECT on 14/14 tables, broad postgres-owned public default ACLs, and hosted owner DELETE policy/trigger mismatch. Development has 16 migrations and now revokes service_role EXECUTE from actor-ID workspace creation/transfer RPCs. | Reconcile 16 dev / 11 hosted / 10 main; hosted-only migration SQL unavailable. Correct hosted ACL/default privileges and owner guard only through separately approved release. Complete PostgREST capability, five-role/tenant, Auth, invite, Storage, Realtime and two-session concurrency matrix. Review Advisor warnings. |
+| 2 | Supabase foundation | **Open — no sign-off** | Hosted: 14 public tables, RLS 14/14, 56 policies, 11 migration records, private capability schema inaccessible. Fresh checks confirm anon SELECT on 14/14 tables, broad postgres-owned public default ACLs, and hosted owner DELETE policy/trigger mismatch. Development has 18 migrations and now revokes service_role EXECUTE from actor-ID workspace creation/transfer RPCs. | Reconcile version prefixes: all 11 hosted SQL sources are now represented in development (10 byte-for-byte matches plus the recovered hosted-only migration); the first ten development filenames still use different version prefixes from hosted history. Seven development-only migrations remain (18 dev / 11 hosted / 10 main). Do not run `supabase db push` until version mapping is deliberately reconciled. Correct hosted ACL/default privileges and owner guard only through separately approved release. Complete PostgREST capability, five-role/tenant, Auth, invite, Storage, Realtime and two-session concurrency matrix. Review Advisor warnings. |
 | 3 | Authentication and RBAC | In progress | Browser email/password, Google OAuth initiation, recovery and workspace selection exist. Server Gemini routes now verify Supabase user/session, reject anonymous users, query membership with user JWT/RLS and enforce route-specific roles. Invite redemption derives actor from Auth on server. | Verify live Google provider/callback, email confirmation/recovery delivery, invite expiry/revocation/replay/concurrency and all five roles. Full Gemini authorization integration tests and managed verification remain. PR #3 is open against `main`; its OAuth error-handling patch is already in development. |
 | 4 | Cloud persistence and Realtime | Partial | Workspace-scoped cloud adapter, private source Storage paths, signed downloads, handover persistence and Realtime subscriptions exist. Hosted publication contains 11 tables; bucket is private (50 MiB). | Verify managed Storage lifecycle and replacement semantics, actual membership-revocation Broadcast delivery, subscriptions/error recovery, and local-to-cloud import preservation. The membership-revocation migration is not hosted. |
 | 5 | Three promised improvements | Partial | Shared workspace/invite foundation, public GitHub manual snapshots/sync, and derived source-to-claim evidence graph exist. | Private-repository GitHub OAuth/background sync and automated dependency/change-impact/staleness propagation are not implemented. |
 | 6 | Judge Demo | **Browser isolation verified** | Interactive browser-local demo; tested edits/uploads remain isolated from default workspace storage and Supabase. Playwright isolation regression passes. | Keep regression. Do not describe it as read-only or as managed-backend security proof. |
-| 7 | Security and E2E | Prior snapshot green; latest code CI pending | Run #45949510921 passed both jobs on prior head `60b42c6`: PostgreSQL 17 migration/adversarial tests plus server tests, typecheck, production build and Playwright E2E. Three 2026-11-28 cloud-upsert commits are newer and not yet CI-verified. | Managed role/tenant matrix, invite/owner concurrency, PostgREST capabilities, Storage/Realtime and Auth/Gemini integration acceptance. |
+| 7 | Security and E2E | Current code head CI verified | Run #46229530248 passed both jobs on code head `eed61ea`: PostgreSQL 17 applied all 18 migrations and passed schema/adversarial assertions; server tests, typecheck, production build and Playwright E2E also passed. | Managed role/tenant matrix, invite/owner concurrency, PostgREST capabilities, Storage/Realtime and Auth/Gemini integration acceptance. |
 | 8 | Final deployment and submission | Not ready | Render last verified 2026-11-21: Free service auto-deploys from `main`, live commit `5f3657c`. No deployment was triggered. | Confirm Render workspace for read-only recheck. After gates, separately approve deployment/migration. Finish final PDF, improvements list, technical details, test evidence and verified team contributions. |
 
 ## Fresh hosted findings — 2026-11-22
@@ -675,3 +675,35 @@ No hosted migration, DDL/DML, Auth/Storage setting, secret change, deployment, m
 No immediate user action is required for safe development work. The original SQL for hosted-only migration `20261116131735 restrict_security_definer_function_execution` would help exact reconciliation if available. Render read-only monitoring still requires confirmation of the workspace `Sakshamm's workspace`.
 
 Only GitHub and read-only Supabase project/catalog/Advisor calls were used. No live schema/data/Auth/Storage changes, migrations, deployments, merges, secret changes, or paid resources were used.
+
+
+## Review addendum — 2026-11-29
+
+### Repository and CI
+- Verified branch head at code review: `eed61ea115f0a60ba144b5632ddaa798f6b7f678`; branch is 317 commits ahead and 3 behind `main`, merge base `67cd33b0a003c7590c12f5d18a5b2a316167a1ea`. Branch protection is disabled.
+- Code-bearing CI [#46229530248](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46229530248) passed both jobs. PostgreSQL 17 applied all 18 development migrations and passed schema/adversarial checks; application server tests, typecheck, build, and Playwright E2E passed.
+- PR #3 remains open against `main`; no merge, rebase, deployment, or branch-protection change was made.
+
+### Migration-history recovery and reconciliation
+- The hosted `supabase_migrations.schema_migrations` table contains a `statements` column. The exact SQL for hosted version `20261116131735`, `restrict_security_definer_function_execution`, was recovered read-only from that ledger and committed as `supabase/migrations/20261116131735_restrict_security_definer_function_execution.sql`.
+- All ten other hosted migration statement arrays were compared with the branch file matching each migration name. All ten matched byte-for-byte, with identical character lengths.
+- Development now contains 18 migration files; hosted history has 11 records; `main` has 10 migration files. The 11 hosted SQL sources are present in development, plus seven development-only migrations.
+- **Version mapping is not yet CLI-reconciled:** the first ten development filenames have timestamp prefixes different from their hosted history versions, despite exact SQL equality. Do not run `supabase db push` or apply any migration to the connected project. A deliberate filename/version reconciliation is still required before any future managed migration workflow.
+
+### Additional least-privilege correction
+- The hosted `change_workspace_member_role_atomic` function requires `auth.uid()` and a non-demo authenticated session. The only current application call is from `SettingsPage.tsx` through the authenticated browser Supabase client; no server route uses it.
+- Development migration `20261129110000_revoke_service_role_member_role_rpc.sql` removes the unnecessary `service_role` EXECUTE grant. `round3_schema_assertions.sql` now asserts that service_role cannot execute it. This is development-only and CI-verified.
+- The earlier migration `20261126110000_revoke_service_role_workspace_owner_rpcs.sql` continues to revoke service_role from the actor-ID workspace creation and ownership-transfer RPCs.
+
+### Fresh hosted read-only facts
+- Project `asjxqshuvepjsqzttafc`: `ACTIVE_HEALTHY`, PostgreSQL 17.11.0.019.
+- Public application tables: 14; RLS enabled: 14/14. Anonymous SELECT grants remain on 14/14; ten SELECT policies still include `anon`.
+- Effective built-in function defaults for objects created by `postgres` remain `{=X/postgres,postgres=X/postgres}`, i.e. global PUBLIC EXECUTE is still inherited. The explicit public-schema function default also grants EXECUTE to `anon`, `authenticated`, and `service_role`. The development migration revokes both scopes.
+- Hosted `workspace_members_delete_policy` still permits owner rows; hosted `enforce_workspace_member_guards()` lacks `OWNER_DELETE_REQUIRES_TRANSFER`. The two-session race remains a static risk, not a reproduced live exploit.
+- Hosted `service_role` still has EXECUTE on `create_workspace_atomic`, `transfer_workspace_ownership_atomic`, and `change_workspace_member_role_atomic`; the development branch contains revocations for all three.
+- Storage bucket `projectvault-sources` is private, 50 MiB, with PDF/Markdown/plain-text/octet-stream MIME types. Storage UPDATE policy is `false`. Realtime publication contains 11 public tables.
+- Advisors: 9 authenticated SECURITY DEFINER warnings, 1 leaked-password-protection warning (free-tier limitation), 1 informational private-table finding; performance 15 unindexed foreign keys and 9 unused indexes; health 0 lints.
+
+**Milestone 2 remains OPEN.** Managed PostgREST/Auth/Storage/Realtime behavior, five-role/tenant isolation, invite lifecycle, owner concurrency, and migration version reconciliation are still required. No live schema/data, Auth/Storage settings, secrets, deployments, merges, or paid resources were changed.
+
+**User action:** no action is needed for the recovered migration SQL; it was retrieved from the connected migration ledger. Render read-only monitoring still awaits confirmation of the workspace `Sakshamm's workspace`.
