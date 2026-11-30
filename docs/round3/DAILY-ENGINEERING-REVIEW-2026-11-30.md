@@ -11,7 +11,7 @@
 - Branch protection is disabled.
 - PR #3 remains open against `main` from `fix/oauth-invite-reliability`.
 - Existing branch-head workflow run [#46229939655](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46229939655) completed successfully: database and application jobs both passed.
-- Latest code-bearing commit `eed61ea115f0a60ba144b5632ddaa798f6b7f678` is covered by the successful verification history; the latest head is documentation-only.
+- Latest code-bearing commit `eed61ea115f0a60ba144b5632ddaa798f6b7f678` is covered by the successful verification history; the latest head before this review was documentation-only. The migration path reconciliation is committed as `58ef1e8455c01478fec60cc74dc7829b9f45942c`.
 
 ## Work completed in this review
 
@@ -21,7 +21,7 @@
 - Added a migration-version mapping document and refreshed the milestone/security status documents.
 - Updated historical documentation links that referenced the old migration filenames.
 
-The development directory now contains 18 migrations: 11 version-aligned with the hosted migration history and 7 development-only migrations.
+The development directory now contains 18 migrations: all 11 hosted version prefixes are present, plus 7 development-only migrations. GitHub Actions [#46363160421](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46363160421) passed both jobs after the rename.
 
 ## Connected Supabase — read-only findings
 

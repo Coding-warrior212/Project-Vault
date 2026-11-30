@@ -2,25 +2,22 @@
 
 ## Current read-only review — 2026-11-30
 
-The hosted project remains unchanged. Current catalog checks confirm 14 public tables with RLS enabled on all 14, 56 public policies, 11 migration-history versions, and 11 Realtime publication tables. The private `projectvault-sources` bucket is configured for a 50 MiB maximum and the documented MIME types.
+The hosted project remains unchanged. Current catalog checks confirm 14 public tables with RLS enabled on all 14, 56 public policies, 11 migration-history versions, and 11 Realtime publication tables. The private `projectvault-sources` bucket is limited to 50 MiB and the documented MIME types.
 
 Hosted authorization mismatches remain:
 - `anon` has SELECT table privileges on all 14 public application tables; ten SELECT policies include `anon`.
 - `workspace_members_delete_policy` lacks `role <> 'owner'`.
 - `enforce_workspace_member_guards()` lacks the development-only owner-delete guard; the after-trigger owner count is not serialized against concurrent owner removals.
-- `service_role` retains EXECUTE on three actor-parameter workspace RPCs: member-role change, workspace creation and ownership transfer.
-- PostgreSQL's built-in global function default grants EXECUTE to PUBLIC; explicit public-schema defaults also grant API-role privileges on future objects.
+- `service_role` retains EXECUTE on `change_workspace_member_role_atomic`, `create_workspace_atomic`, and `transfer_workspace_ownership_atomic`.
+- PostgreSQL's built-in global function default ACL for `postgres` grants EXECUTE to PUBLIC; explicit public-schema defaults also grant API-role privileges on future objects.
 
-The 10 existing hosted SQL sources have been matched to development, and the recovered hosted-only migration is retained. This review renames the first ten development migration paths to the hosted version prefixes without changing their blob contents. The branch now has 11 hosted-version-aligned migration files plus 7 development-only migrations. See [the mapping](MIGRATION-VERSION-RECONCILIATION.md).
+The 10 existing hosted SQL sources were matched to development, and the recovered hosted-only migration is retained. The first ten development migration paths now use the corresponding hosted version prefixes without changing their SQL blobs. The branch has 11 hosted-version-aligned files plus 7 development-only migrations. See [the mapping](MIGRATION-VERSION-RECONCILIATION.md).
 
-Security Advisor currently reports 9 authenticated SECURITY DEFINER warnings, one leaked-password protection warning, and one informational private-table/no-policy finding. Performance Advisor reports 15 unindexed foreign keys and 9 unused indexes; Health Advisor reports no lints.
+CI run [#46363160421](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46363160421) passed both jobs after the rename: all 18 files applied in disposable PostgreSQL 17 and the application tests/build/E2E passed.
+
+Security Advisor: 9 authenticated SECURITY DEFINER warnings, 1 leaked-password protection warning, and 1 informational private-table/no-policy finding. Performance Advisor: 15 unindexed foreign keys and 9 unused indexes. Health Advisor: no lints.
 
 **Milestone 2 remains OPEN.** Local PostgreSQL CI is not managed Supabase acceptance. No hosted migrations, schema/data changes, Auth/Storage settings, secrets or deployments were changed.
-
-
-**Reviewed:** 2026-11-29 (latest hosted audit; earlier dated sections are historical)  
-**Branch:** `round3-development`  
-**Status:** Review notes — do not apply migration to the hosted project.
 
 ## Verified local result
 

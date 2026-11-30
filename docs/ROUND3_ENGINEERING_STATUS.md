@@ -2,19 +2,20 @@
 
 ## Current engineering snapshot — 2026-11-30
 
-The latest verified branch head before this review was `e811240c979e6be44263eac6bd7ae0d79318d8cd` (319 ahead / 3 behind `main`; merge base `67cd33b0a003c7590c12f5d18a5b2a316167a1ea`). Branch protection is disabled. CI run [#46229939655](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46229939655) passed both jobs.
+The verified current branch head is `58ef1e8455c01478fec60cc74dc7829b9f45942c`. GitHub compares `round3-development` with `main` as **320 commits ahead / 3 behind**, merge base `67cd33b0a003c7590c12f5d18a5b2a316167a1ea`. Branch protection is disabled.
 
-This review aligns the first ten development migration filename versions with the corresponding hosted ledger versions, preserving their original SQL blobs. The recovered hosted migration remains present. The branch contains 11 hosted-version-aligned migrations plus 7 development-only migrations; see [the mapping](round3/MIGRATION-VERSION-RECONCILIATION.md).
+The migration-version reconciliation commit renamed ten migration paths without changing their SQL blobs. The branch now has **18 migrations: all 11 hosted version prefixes match, plus 7 development-only migrations**. See [the mapping](round3/MIGRATION-VERSION-RECONCILIATION.md).
+
+The path-only migration rename passed GitHub Actions [#46363160421](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46363160421): both the disposable PostgreSQL 17 database job and application job passed.
 
 The connected Supabase project remains active on PostgreSQL 17.11.0.019. Read-only checks confirm 14/14 public tables have RLS, 56 public policies, 11 hosted migration records, and 11 Realtime publication tables. Hosted anonymous SELECT grants, broad future-object defaults, owner deletion protection gaps, and three service-role actor-parameter RPC grants remain unresolved.
 
 **Milestone 2 is not signed off.** No hosted migrations, live schema/data changes, deployments, merges, secret changes or paid resources were used.
 
-
 **Team:** CYBERYODDHA  
 **Tagline:** Knowledge that stays. Projects that move.  
 **Working branch:** `round3-development`  
-**Pull requests:** #1 and #2 are closed; main has corresponding web-flow commits. The development branch remains separate and diverged; reconcile squash-merge history before any reset/rebase.
+**Pull requests:** #3 remains open against `main` from `fix/oauth-invite-reliability`. The development branch remains diverged; do not merge, reset or rebase as part of this workflow.
 
 ## Implemented in the current branch
 
@@ -69,25 +70,25 @@ The connected Supabase project remains active on PostgreSQL 17.11.0.019. Read-on
 - The app does not import local demo records into authenticated workspaces.
 - Gemini extraction and conflict-analysis routes validate the Supabase user session, require an explicitly non-anonymous identity, check workspace membership with the user's JWT/RLS, and enforce route-specific roles. The routes fetch source/claim data with the user's JWT. Live managed-backend behavior and Gemini key availability remain unverified.
 
-## Verification evidence
+## Verification evidence — current snapshot 2026-11-30
 
-The latest completed GitHub Actions verification on the isolated Judge Demo namespace commit passed (run #43620652179):
-- Server security and storage-namespace tests: **10/10**
-- TypeScript type-check: **pass**
-- Vite production build: **pass**
-- Disposable PostgreSQL 17 migration, schema assertions, and adversarial smoke tests: **pass**
+GitHub Actions [#46363160421](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46363160421) passed both jobs on migration-version reconciliation commit `58ef1e8455c01478fec60cc74dc7829b9f45942c`:
+- Disposable PostgreSQL 17 applied all 18 migration files in lexical order; schema assertions and adversarial smoke tests passed.
+- Server security tests, TypeScript type-check, production build, Chromium setup and Playwright E2E passed.
+- The 11 hosted migration version prefixes are all present in the branch; 7 development-only versions remain. No duplicate versions were found.
+- The ten path-only renames preserve their original Git blob SHAs.
 
-The local Supabase Auth lifecycle test previously passed signup, password login, session identity verification, and disposable account cleanup. The local RBAC runtime test previously passed 23 checks covering workspace creation, invite redemption, role enforcement, and outsider isolation.
+The hosted Supabase read-only audit is separate from CI. The connected project has 14 public tables with RLS on 14/14, 56 public policies, 11 hosted migration records and 11 Realtime publication tables. The private source bucket is 50 MiB. Hosted ACL and owner-guard mismatches remain; CI does not prove managed Supabase behavior.
 
 ## Not yet verified / remaining release gates
-- The new browser cloud adapter, file upload/download, handover UI, realtime behavior, and GitHub sync still require a full end-to-end run against the local Supabase stack after pulling this branch.
-- The last independently verified hosted Supabase snapshot (2026-11-15) was empty. Later PR/release notes report eleven hosted migrations and fourteen tables. The current run could not recheck the connected project; hosted state is unresolved and must not be described as either empty or migrated without a fresh read-only check.
-- Google OAuth provider configuration has not been verified in the Supabase dashboard.
-- AI route authorization is implemented in code; dedicated negative route tests and managed Supabase/Gemini end-to-end verification remain outstanding.
-- The interactive judge demo's entry, supported review/handover interactions, refresh persistence, and reset-to-seed behavior have now passed browser checks. A separate browser check that pre-existing default-scope records remain unchanged across entering/exiting/resetting Judge Demo is still open.
-- GitHub private-repository OAuth and scheduled/background sync are not included.
-- The knowledge graph is source-to-claim evidence tracing, not full graph-node/edge persistence or automatic dependency propagation.
-- This audit did not deploy, merge, or apply hosted migrations. PR #1/#2 are closed; the release draft reports a Render deployment, but current deployment state was not independently verified. Final PDF and actual submission state are not verified here.
+- Managed PostgREST transaction-bound capability behavior and actual JWT/RLS behavior across anon, authenticated, service_role and all five workspace roles.
+- Live Google OAuth provider/callback, email confirmation/recovery delivery, invite expiry/revocation/replay/concurrency and Gemini integration.
+- Two-session owner-transfer/removal concurrency.
+- Real Storage upload/download/delete, recoverable source deletion and object cleanup.
+- Actual membership-revocation Broadcast delivery and client state clearing in an already-open session.
+- Private GitHub OAuth/background sync and automated dependency/change-impact/staleness propagation.
+- Render deployment state has not been refreshed because the workspace has not been confirmed. Final PDF and actual submission state are not independently verified.
+- Branch governance remains weak: protection is disabled and histories are diverged. No merge/reset/rebase is authorized here.
 
 ## Team contribution record
 Do not infer individual contributions. Confirm each member's actual work before completing the submission contribution section:

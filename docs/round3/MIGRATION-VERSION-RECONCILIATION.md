@@ -12,7 +12,7 @@ The 10 original development migrations whose SQL had already been matched agains
 
 The development directory therefore contains **11 filename versions matching the 11 hosted migration-history versions**, plus **7 development-only migrations**. This resolves the filename/version mismatch that would otherwise make the Supabase CLI treat already-applied hosted migrations as pending.
 
-The local CI harness still applies every SQL file in lexical order to a disposable PostgreSQL 17 database. A fresh CI run is required after this repository-only rename.
+The local CI harness applies every SQL file in lexical order to a disposable PostgreSQL 17 database. GitHub Actions [#46363160421](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46363160421) passed after the rename: the database job applied all 18 migrations and passed schema/adversarial tests, and the application job passed server tests, type-check, production build and Playwright E2E.
 
 ## Hosted migration mapping
 

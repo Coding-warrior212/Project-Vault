@@ -2,18 +2,14 @@
 
 ## Current verified snapshot — 2026-11-30
 
-- `round3-development` was at `e811240c979e6be44263eac6bd7ae0d79318d8cd` before this review; GitHub compares it with `main` as 319 ahead / 3 behind, merge base `67cd33b0a003c7590c12f5d18a5b2a316167a1ea`. Branch protection is disabled.
-- Branch-head CI run [#46229939655](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46229939655) passed both PostgreSQL 17 database and application jobs.
-- This review renames ten already-matched migration files to the hosted version prefixes without changing their SQL blobs. The recovered hosted migration remains present. See [migration-version reconciliation](MIGRATION-VERSION-RECONCILIATION.md).
-- Hosted Supabase was queried read-only: 14/14 public tables have RLS, 56 public policies, 11 hosted migrations, 11 Realtime publication tables, and the source bucket is private.
-- Hosted anonymous SELECT grants remain on 14/14 public tables; owner DELETE protection and service-role RPC revocations are not aligned with development; default ACLs remain broad.
-- **Milestone 2 remains OPEN.** No hosted migration or schema/data change is authorized or performed.
+- Current branch head: `58ef1e8455c01478fec60cc74dc7829b9f45942c`.
+- Compared with `main`: 320 ahead / 3 behind; merge base `67cd33b0a003c7590c12f5d18a5b2a316167a1ea`. Branch protection is disabled.
+- CI run [#46363160421](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46363160421) passed both jobs after the migration filename reconciliation.
+- Development has 18 migration files: all 11 hosted version prefixes are present, plus 7 development-only migrations. No duplicate versions were found. SQL blobs were preserved by the path-only rename; see [mapping](MIGRATION-VERSION-RECONCILIATION.md).
+- Hosted Supabase remains `ACTIVE_HEALTHY` on PostgreSQL 17.11.0.019: 14 public tables, RLS 14/14, 56 public policies, 11 migration records, 11 Realtime publication tables, and a private 50 MiB source bucket.
+- Hosted anonymous SELECT grants, future-object default privileges, owner-delete policy/trigger mismatch and three service-role actor-parameter RPC grants remain unresolved.
 
-
-**Snapshot:** 2026-11-29  
-**Repository:** `Coding-warrior212/Project-Vault`  
-**Working branch:** `round3-development`  
-**Release constraints:** free-only; do not modify live Supabase schema/data, deploy, merge, or change secrets.
+**Milestone 2 remains OPEN — no sign-off.** CI uses disposable PostgreSQL and does not verify managed PostgREST/Auth/Storage/Realtime behavior. No hosted migration or live schema/data change was made.
 
 ## Executive status
 
