@@ -1,5 +1,23 @@
 # ProjectVault Round 3 — Supabase Compatibility Findings
 
+## Current read-only review — 2026-11-30
+
+The hosted project remains unchanged. Current catalog checks confirm 14 public tables with RLS enabled on all 14, 56 public policies, 11 migration-history versions, and 11 Realtime publication tables. The private `projectvault-sources` bucket is configured for a 50 MiB maximum and the documented MIME types.
+
+Hosted authorization mismatches remain:
+- `anon` has SELECT table privileges on all 14 public application tables; ten SELECT policies include `anon`.
+- `workspace_members_delete_policy` lacks `role <> 'owner'`.
+- `enforce_workspace_member_guards()` lacks the development-only owner-delete guard; the after-trigger owner count is not serialized against concurrent owner removals.
+- `service_role` retains EXECUTE on three actor-parameter workspace RPCs: member-role change, workspace creation and ownership transfer.
+- PostgreSQL's built-in global function default grants EXECUTE to PUBLIC; explicit public-schema defaults also grant API-role privileges on future objects.
+
+The 10 existing hosted SQL sources have been matched to development, and the recovered hosted-only migration is retained. This review renames the first ten development migration paths to the hosted version prefixes without changing their blob contents. The branch now has 11 hosted-version-aligned migration files plus 7 development-only migrations. See [the mapping](MIGRATION-VERSION-RECONCILIATION.md).
+
+Security Advisor currently reports 9 authenticated SECURITY DEFINER warnings, one leaked-password protection warning, and one informational private-table/no-policy finding. Performance Advisor reports 15 unindexed foreign keys and 9 unused indexes; Health Advisor reports no lints.
+
+**Milestone 2 remains OPEN.** Local PostgreSQL CI is not managed Supabase acceptance. No hosted migrations, schema/data changes, Auth/Storage settings, secrets or deployments were changed.
+
+
 **Reviewed:** 2026-11-29 (latest hosted audit; earlier dated sections are historical)  
 **Branch:** `round3-development`  
 **Status:** Review notes — do not apply migration to the hosted project.
@@ -115,7 +133,7 @@ The hosted Supabase project was rechecked read-only on 2026-11-15:
 
 The migration-set review found that the original local runner applied only the first SQL file. The runner now applies all migration files in lexical order. GitHub Actions run [#43681066786](https://github.com/Coding-warrior212/Project-Vault/actions/runs/43681066786) passed the application job and the PostgreSQL 17 job using the full migration set and updated schema assertions.
 
-Migration `20261115120000_preserve_append_only_activity_references.sql` now:
+Migration `20261116131418_preserve_append_only_activity_references.sql` now:
 - drops the source, claim and actor-user `ON DELETE SET NULL` foreign keys that would otherwise try to UPDATE append-only activity rows;
 - preserves those identifiers as immutable historical audit references; and
 - validates newly inserted source/claim references against the event's workspace.

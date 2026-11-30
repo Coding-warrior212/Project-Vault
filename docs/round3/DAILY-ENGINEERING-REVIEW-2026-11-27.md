@@ -42,16 +42,16 @@ The leaked-password protection capability is not available on the free tier; no 
 
 Development migration files (16):
 
-1. `202611140001_projectvault_round3.sql`
-2. `20261114111937_atomic_workspace_deletion.sql`
-3. `20261114115437_allow_workspace_delete_capability.sql`
-4. `202611150001_atomic_workspace_member_role_change.sql`
-5. `20261115120000_preserve_append_only_activity_references.sql`
-6. `20261115130000_workspace_delete_broadcast.sql`
-7. `20261115140000_harden_trigger_function_search_paths.sql`
-8. `20261115150000_optimize_auth_rls_policies.sql`
-9. `20261115160000_add_important_foreign_key_indexes.sql`
-10. `20261115170000_reconcile_activity_event_reference_validation.sql`
+1. `20261116131337_projectvault_round3.sql`
+2. `20261116131347_atomic_workspace_deletion.sql`
+3. `20261116131412_allow_workspace_delete_capability.sql`
+4. `20261116131415_atomic_workspace_member_role_change.sql`
+5. `20261116131418_preserve_append_only_activity_references.sql`
+6. `20261116131422_workspace_delete_broadcast.sql`
+7. `20261116131429_harden_trigger_function_search_paths.sql`
+8. `20261116131432_optimize_auth_rls_policies.sql`
+9. `20261116131443_add_important_foreign_key_indexes.sql`
+10. `20261116131446_reconcile_activity_event_reference_validation.sql`
 11. `20261117110000_require_atomic_owner_membership_changes.sql`
 12. `20261118100000_membership_revocation_broadcast.sql`
 13. `20261122110000_revoke_anon_execute_from_security_helpers.sql`

@@ -127,7 +127,7 @@ No hosted database, production secret, or deployment was changed by this documen
 ## Migration implementation draft — 2026-11-14
 
 The first schema migration draft now implements the central capability mechanism in
-`supabase/migrations/202611140001_projectvault_round3.sql`:
+`supabase/migrations/20261116131337_projectvault_round3.sql`:
 
 - Private `operation_capabilities` table keyed by PostgreSQL `xid8` transaction ID and a closed operation allow-list.
 - Private helper functions to check a capability, retrieve its actor, and mint a capability from already-trusted SECURITY DEFINER entry points.

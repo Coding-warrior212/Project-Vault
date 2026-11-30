@@ -95,7 +95,7 @@ The current Supabase changelog states that new public tables are no longer autom
 ## 2026-11-14 execution update
 
 A first draft migration is now committed at:
-`supabase/migrations/202611140001_projectvault_round3.sql`
+`supabase/migrations/20261116131337_projectvault_round3.sql`
 
 A read-only schema assertion suite is committed at:
 `supabase/tests/round3_schema_assertions.sql`

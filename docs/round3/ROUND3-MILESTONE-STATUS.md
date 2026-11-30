@@ -1,5 +1,15 @@
 # ProjectVault Round 3 — Milestone Status
 
+## Current verified snapshot — 2026-11-30
+
+- `round3-development` was at `e811240c979e6be44263eac6bd7ae0d79318d8cd` before this review; GitHub compares it with `main` as 319 ahead / 3 behind, merge base `67cd33b0a003c7590c12f5d18a5b2a316167a1ea`. Branch protection is disabled.
+- Branch-head CI run [#46229939655](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46229939655) passed both PostgreSQL 17 database and application jobs.
+- This review renames ten already-matched migration files to the hosted version prefixes without changing their SQL blobs. The recovered hosted migration remains present. See [migration-version reconciliation](MIGRATION-VERSION-RECONCILIATION.md).
+- Hosted Supabase was queried read-only: 14/14 public tables have RLS, 56 public policies, 11 hosted migrations, 11 Realtime publication tables, and the source bucket is private.
+- Hosted anonymous SELECT grants remain on 14/14 public tables; owner DELETE protection and service-role RPC revocations are not aligned with development; default ACLs remain broad.
+- **Milestone 2 remains OPEN.** No hosted migration or schema/data change is authorized or performed.
+
+
 **Snapshot:** 2026-11-29  
 **Repository:** `Coding-warrior212/Project-Vault`  
 **Working branch:** `round3-development`  

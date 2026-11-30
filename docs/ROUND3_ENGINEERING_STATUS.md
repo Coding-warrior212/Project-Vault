@@ -1,5 +1,16 @@
 # ProjectVault — Round 3 Engineering Status
 
+## Current engineering snapshot — 2026-11-30
+
+The latest verified branch head before this review was `e811240c979e6be44263eac6bd7ae0d79318d8cd` (319 ahead / 3 behind `main`; merge base `67cd33b0a003c7590c12f5d18a5b2a316167a1ea`). Branch protection is disabled. CI run [#46229939655](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46229939655) passed both jobs.
+
+This review aligns the first ten development migration filename versions with the corresponding hosted ledger versions, preserving their original SQL blobs. The recovered hosted migration remains present. The branch contains 11 hosted-version-aligned migrations plus 7 development-only migrations; see [the mapping](round3/MIGRATION-VERSION-RECONCILIATION.md).
+
+The connected Supabase project remains active on PostgreSQL 17.11.0.019. Read-only checks confirm 14/14 public tables have RLS, 56 public policies, 11 hosted migration records, and 11 Realtime publication tables. Hosted anonymous SELECT grants, broad future-object defaults, owner deletion protection gaps, and three service-role actor-parameter RPC grants remain unresolved.
+
+**Milestone 2 is not signed off.** No hosted migrations, live schema/data changes, deployments, merges, secret changes or paid resources were used.
+
+
 **Team:** CYBERYODDHA  
 **Tagline:** Knowledge that stays. Projects that move.  
 **Working branch:** `round3-development`  
