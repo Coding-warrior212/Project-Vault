@@ -41,7 +41,7 @@ This repository intentionally does **not** claim that every planned integration 
 - Google OAuth initiation is present in the UI, but the Google provider must be enabled and configured in the Supabase dashboard with Google OAuth credentials before it can work.
 - Private GitHub repository OAuth and scheduled/background synchronization are not included; the current GitHub connector supports public repository documentation snapshots.
 - The knowledge graph is a derived source-to-claim evidence view. Persistent graph-node/edge construction and automatic dependency propagation/staleness analysis are not complete.
-- The Gemini extraction and conflict-analysis endpoints validate the Supabase session, workspace membership, and route-specific role server-side, then read workspace data with the user's JWT. Live managed-backend behavior and Gemini API-key availability are not independently verified; do not present the AI workflow as production-tested until those checks pass.
+- The Gemini extraction and conflict-analysis endpoints validate the bearer token with Supabase Auth, reject anonymous users, check workspace membership using the caller's JWT/RLS, enforce route-specific roles (owner/admin/editor for extraction; owner/admin/reviewer for conflict analysis), and fetch source/claim data server-side. The server requires `GEMINI_API_KEY` to call the model; live key availability and end-to-end managed behavior remain unverified. The current unit test covers the non-anonymous user-shape helper only, so full Auth/membership/role integration tests remain a Milestone 3/7 gate.
 - Invite redemption requires the server-only `SUPABASE_SECRET_KEY` in Render. It must never be exposed through a `VITE_` browser variable.
 - A successful deployment and local CI are not substitutes for live end-to-end verification against managed Supabase Auth, PostgREST, Storage and Realtime.
 
@@ -58,7 +58,7 @@ See [Round 3 engineering status](docs/ROUND3_ENGINEERING_STATUS.md), [milestone 
 | File storage | Supabase private Storage bucket |
 | Realtime | Supabase Realtime |
 | GitHub source connector | GitHub REST API (public repositories) |
-| AI integration | Google Gemini server integration; protected endpoints currently fail closed |
+| AI integration | Google Gemini server integration; session/workspace/role-gated endpoints; server key and managed acceptance pending |
 | Hosting | Render |
 | Source control and CI | GitHub |
 
