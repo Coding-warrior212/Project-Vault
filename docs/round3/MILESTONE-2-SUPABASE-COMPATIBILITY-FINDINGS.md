@@ -1,5 +1,37 @@
 # ProjectVault Round 3 — Supabase Compatibility Findings
 
+## Current read-only verification — 2026-12-01
+
+The current `round3-development` branch head is `bd8cded8743882934e07bb134480044a76d735c5`; GitHub reports 321 commits ahead / 3 behind `main`, with merge base `67cd33b0a003c7590c12f5d18a5b2a316167a1ea`. Branch protection is disabled. Branch-head workflow [#46363712162](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46363712162) passed both jobs.
+
+The connected project `asjxqshuvepjsqzttafc` is `ACTIVE_HEALTHY` on PostgreSQL 17.11.0.019. Current read-only checks confirm:
+
+- 14 public application tables, RLS enabled on 14/14, and 56 public policies.
+- Hosted migration ledger has 11 versions; development has 18 migration files, including all 11 hosted version prefixes and seven development-only migrations.
+- `anon` has SELECT privileges on all 14 application tables; ten SELECT policies include `anon`.
+- The `workspace_members_delete_policy` allows owner rows; the hosted `enforce_workspace_member_guards()` definition lacks `OWNER_DELETE_REQUIRES_TRANSFER`.
+- The hosted AFTER-trigger counts remaining owners without taking a workspace/membership lock that serializes distinct concurrent owner removals.
+- `service_role` retains EXECUTE on `create_workspace_atomic`, `transfer_workspace_ownership_atomic`, and `change_workspace_member_role_atomic`.
+- `acldefault('f','postgres')` returns PUBLIC EXECUTE as the implicit global function default. Explicit public-schema default ACL rows grant anon/authenticated/service_role privileges on future tables, sequences and functions.
+- The source bucket is private with a 50 MiB limit; the Realtime publication contains 11 public tables.
+
+Development contains the corrective migrations, but none has been applied to the hosted project.
+
+### Owner-concurrency test coverage
+
+The development `transfer_workspace_ownership_atomic` implementation locks all membership rows for the workspace in deterministic order using `FOR UPDATE`, then verifies the acting owner before changing roles. The current local adversarial smoke test checks direct owner-delete denial and a successful sequential transfer. It does **not** orchestrate two concurrent sessions. Add a disposable two-session regression before treating the owner-concurrency gate as verified.
+
+### Application reliability and AI integration
+
+- `deleteWorkspaceSource()` currently removes Storage objects before deleting the source row and does not request/verify an affected row. A failed or RLS-filtered DB delete can leave metadata referencing a removed object. A recoverable cleanup/outbox design is required; do not solve this by blindly reversing the order.
+- Gemini endpoints validate the session with Supabase Auth, reject anonymous users, verify workspace membership through the caller's JWT/RLS, enforce route-specific roles, and fetch source/claim data server-side. The current `geminiAuth.test.ts` covers only the non-anonymous user-shape helper; full mocked Auth/membership/role integration and live managed acceptance remain open.
+- `loadWorkspaceData()` currently queries six workspace tables without pagination. The effective PostgREST max-row setting was not exposed by `current_setting('pgrst.db_max_rows', true)` (NULL), so truncation is not established; add an explicit high-volume/pagination test before relying on large workspaces.
+
+Security Advisor currently reports 9 authenticated SECURITY DEFINER warnings, one leaked-password-protection warning, and one informational private capability-table finding. Performance Advisor reports 15 unindexed foreign keys and 9 unused indexes. The leaked-password feature remains a free-tier limitation; no paid upgrade is proposed.
+
+**Milestone 2 remains OPEN.** No live schema/data, migration history, Auth/Storage configuration, secrets or deployments were changed.
+
+
 ## Current read-only review — 2026-11-30
 
 The hosted project remains unchanged. Current catalog checks confirm 14 public tables with RLS enabled on all 14, 56 public policies, 11 migration-history versions, and 11 Realtime publication tables. The private `projectvault-sources` bucket is limited to 50 MiB and the documented MIME types.
