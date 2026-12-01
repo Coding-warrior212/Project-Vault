@@ -1,5 +1,24 @@
 # ProjectVault Round 3 — Milestone Status
 
+## Current verified snapshot — 2026-12-01
+
+- Live GitHub branch API reports `round3-development` at `bd8cded8743882934e07bb134480044a76d735c5` (2026-11-30 06:03:38 UTC); branch protection is disabled.
+- GitHub compare against `main`: **321 ahead / 3 behind**, merge base `67cd33b0a003c7590c12f5d18a5b2a316167a1ea`.
+- Latest branch-head workflow [#46363712162](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46363712162) completed successfully on `bd8cded`; both PostgreSQL 17 database and application jobs succeeded.
+- PR #3 remains open, unmerged, and targets `main` from `fix/oauth-invite-reliability`.
+- Development contains 18 migration files. The connected hosted ledger contains 11 versions, and all 11 matching version-prefixed files are present in development; 7 development-only migrations remain unapplied.
+- Hosted project `asjxqshuvepjsqzttafc` is `ACTIVE_HEALTHY`, PostgreSQL 17.11.0.019. Read-only catalog checks confirm 14 public application tables with RLS 14/14, 56 public policies, 11 Realtime publication tables, and a private 50 MiB `projectvault-sources` bucket.
+- Hosted `anon` still has SELECT table privileges on all 14 application tables; ten SELECT policies include `anon`.
+- Hosted `workspace_members_delete_policy` does not exclude owner rows; `enforce_workspace_member_guards()` lacks `OWNER_DELETE_REQUIRES_TRANSFER`; the AFTER-trigger owner count does not lock/serialize owner removals.
+- Hosted `service_role` still has EXECUTE on `create_workspace_atomic`, `transfer_workspace_ownership_atomic`, and `change_workspace_member_role_atomic`.
+- `acldefault('f','postgres')` confirms PostgreSQL's implicit global PUBLIC EXECUTE default remains. Explicit `pg_default_acl` rows for `public` also grant anon/authenticated/service_role privileges on future tables, sequences and functions.
+- The development owner-transfer RPC locks workspace membership rows in deterministic order with `FOR UPDATE`; the local smoke suite verifies direct owner-delete denial and a sequential transfer, but contains no two-session concurrency test.
+- `deleteWorkspaceSource()` still removes Storage objects before deleting the source row and does not assert that the database delete affected a row. Recoverable cleanup remains an M4 reliability task.
+- Gemini server routes perform Auth validation, workspace membership checks and route-specific role checks; the current unit test covers only the non-anonymous user-shape helper. Live Gemini key availability and full managed integration remain unverified.
+
+**Milestone 2 remains OPEN — no managed Supabase compatibility/security sign-off.** The migration-version mapping is complete, but seven development-only migrations have not been applied. No hosted migration, live schema/data change, Auth/Storage setting, deployment, merge, secret change or paid resource was used.
+
+
 ## Current verified snapshot — 2026-11-30
 
 - Current branch head: `58ef1e8455c01478fec60cc74dc7829b9f45942c`.
