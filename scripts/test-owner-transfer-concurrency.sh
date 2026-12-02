@@ -44,14 +44,14 @@ ON CONFLICT (workspace_id, user_id) DO NOTHING;
 CREATE OR REPLACE FUNCTION public.test_pause_owner_promotion()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $$
+AS \$\$
 BEGIN
   IF NEW.role = 'owner' AND OLD.role IS DISTINCT FROM NEW.role THEN
     PERFORM pg_sleep(5);
   END IF;
   RETURN NEW;
 END;
-$$;
+\$\$;
 
 DROP TRIGGER IF EXISTS zzz_test_pause_owner_promotion ON public.workspace_members;
 CREATE TRIGGER zzz_test_pause_owner_promotion
