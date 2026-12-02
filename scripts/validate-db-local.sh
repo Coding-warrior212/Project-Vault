@@ -35,6 +35,7 @@ done
 
 docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < "$ROOT/supabase/tests/round3_schema_assertions.sql"
 docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < "$ROOT/supabase/tests/local-adversarial-smoke.sql"
+bash "$ROOT/scripts/test-owner-transfer-concurrency.sh" "$CONTAINER"
 
 echo "PASS: local PostgreSQL 17 migration and smoke-test run completed."
 echo "NOTE: this does not replace testing on a real Supabase project."
