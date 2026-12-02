@@ -1,36 +1,42 @@
 # ProjectVault Round 3 — Supabase Compatibility Findings
 
-## Current read-only verification — 2026-12-01
+## Current read-only verification — 2026-12-02
 
-The current `round3-development` branch head is `bd8cded8743882934e07bb134480044a76d735c5`; GitHub reports 321 commits ahead / 3 behind `main`, with merge base `67cd33b0a003c7590c12f5d18a5b2a316167a1ea`. Branch protection is disabled. Branch-head workflow [#46363712162](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46363712162) passed both jobs.
+The current `round3-development` head is `bf5b8a144d75c040db31523df6b7544cb6b47963`; GitHub reports **329 commits ahead / 3 behind** `main`, merge base `67cd33b0a003c7590c12f5d18a5b2a316167a1ea`. Branch protection is disabled and required status checks are off. Latest branch-head workflow [#46820910396](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46820910396) passed both jobs.
 
-The connected project `asjxqshuvepjsqzttafc` is `ACTIVE_HEALTHY` on PostgreSQL 17.11.0.019. Current read-only checks confirm:
+The connected project `asjxqshuvepjsqzttafc` is `ACTIVE_HEALTHY`, PostgreSQL 17.11.0.019, region `ap-northeast-2`. Fresh SELECT-only checks confirm:
 
 - 14 public application tables, RLS enabled on 14/14, and 56 public policies.
-- Hosted migration ledger has 11 versions; development has 18 migration files, including all 11 hosted version prefixes and seven development-only migrations.
+- Hosted migration ledger contains 11 versions; development contains 18 migration files with all 11 hosted version prefixes plus 7 development-only migrations.
 - `anon` has SELECT privileges on all 14 application tables; ten SELECT policies include `anon`.
-- The `workspace_members_delete_policy` allows owner rows; the hosted `enforce_workspace_member_guards()` definition lacks `OWNER_DELETE_REQUIRES_TRANSFER`.
-- The hosted AFTER-trigger counts remaining owners without taking a workspace/membership lock that serializes distinct concurrent owner removals.
-- `service_role` retains EXECUTE on `create_workspace_atomic`, `transfer_workspace_ownership_atomic`, and `change_workspace_member_role_atomic`.
-- `acldefault('f','postgres')` returns PUBLIC EXECUTE as the implicit global function default. Explicit public-schema default ACL rows grant anon/authenticated/service_role privileges on future tables, sequences and functions.
-- The source bucket is private with a 50 MiB limit; the Realtime publication contains 11 public tables.
-
-Development contains the corrective migrations, but none has been applied to the hosted project.
+- `workspace_members_delete_policy` allows owner rows; hosted `enforce_workspace_member_guards()` lacks `OWNER_DELETE_REQUIRES_TRANSFER`.
+- The hosted AFTER-trigger owner count does not serialize distinct concurrent owner removals.
+- Hosted `service_role` retains EXECUTE on `create_workspace_atomic`, `transfer_workspace_ownership_atomic`, and `change_workspace_member_role_atomic`.
+- `acldefault('f','postgres'::regrole)` returns `{=X/postgres,postgres=X/postgres}`, so PostgreSQL's implicit global PUBLIC EXECUTE default remains. Explicit public-schema default ACL rows also grant anon/authenticated/service_role privileges on future tables, sequences and functions.
+- The private `projectvault-sources` bucket is 50 MiB maximum with PDF/Markdown/plain-text/octet-stream MIME types. Storage UPDATE policy is false; Storage DELETE is authenticated owner/admin/editor based on the workspace folder prefix.
+- The Realtime messages SELECT policy is authenticated-only and checks private `pv-workspace:<workspace>:(app|handover)` topics against current membership; 11 public tables are in the publication. This does not prove managed WebSocket delivery or immediate revocation.
+- Hosted `current_setting('pgrst.db_max_rows', true)` returned NULL. Repository `supabase/config.toml` sets local `api.max_rows = 1000`; the effective hosted PostgREST cap remains unknown.
 
 ### Owner-concurrency test coverage
 
-The development `transfer_workspace_ownership_atomic` implementation locks all membership rows for the workspace in deterministic order using `FOR UPDATE`, then verifies the acting owner before changing roles. The current local adversarial smoke test checks direct owner-delete denial and a successful sequential transfer. It does **not** orchestrate two concurrent sessions. Add a disposable two-session regression before treating the owner-concurrency gate as verified.
+The development `transfer_workspace_ownership_atomic` locks all workspace membership rows in deterministic order with `FOR UPDATE`, then re-checks that the acting user is still an owner.
 
-### Application reliability and AI integration
+Added `scripts/test-owner-transfer-concurrency.sh`, invoked by `scripts/validate-db-local.sh`. It creates two competing editor targets in the disposable database, installs a test-only delay trigger, starts two independent `psql` sessions, verifies the second transfer is blocked on a database lock, and checks that the first succeeds while the second fails with `OWNER_ONLY`. The final assertion requires exactly one owner. The database job in [CI #46820910396](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46820910396) passed, including the new concurrent test.
 
-- `deleteWorkspaceSource()` currently removes Storage objects before deleting the source row and does not request/verify an affected row. A failed or RLS-filtered DB delete can leave metadata referencing a removed object. A recoverable cleanup/outbox design is required; do not solve this by blindly reversing the order.
-- Gemini endpoints validate the session with Supabase Auth, reject anonymous users, verify workspace membership through the caller's JWT/RLS, enforce route-specific roles, and fetch source/claim data server-side. The current `geminiAuth.test.ts` covers only the non-anonymous user-shape helper; full mocked Auth/membership/role integration and live managed acceptance remain open.
-- `loadWorkspaceData()` currently queries six workspace tables without pagination. The effective PostgREST max-row setting was not exposed by `current_setting('pgrst.db_max_rows', true)` (NULL), so truncation is not established; add an explicit high-volume/pagination test before relying on large workspaces.
+This verifies competing ownership-transfer serialization in disposable PostgreSQL 17. It does **not** prove concurrent direct DELETE behavior, managed Supabase concurrency, PostgREST transaction semantics, or the hosted owner guard (which is still absent).
 
-Security Advisor currently reports 9 authenticated SECURITY DEFINER warnings, one leaked-password-protection warning, and one informational private capability-table finding. Performance Advisor reports 15 unindexed foreign keys and 9 unused indexes. The leaked-password feature remains a free-tier limitation; no paid upgrade is proposed.
+### Application reliability and integration
+
+- `deleteWorkspaceSource()` still removes Storage objects before deleting the source row and does not request/verify an affected row. The Storage DELETE policy is based on the workspace folder prefix and current owner/admin/editor membership, not on the `source_files` row. A DB-first deletion could therefore still authorize Storage cleanup, but a subsequent Storage failure would leave an orphaned private object; a durable cleanup/outbox or compensation workflow remains the safer design.
+- `loadWorkspaceData()` issues six workspace queries without pagination. The local API config has `max_rows = 1000`; hosted max-row behavior is not exposed by the current read-only setting query. Add pagination and a high-volume regression before relying on large workspaces.
+- Gemini routes validate Supabase Auth, reject anonymous users, check workspace membership through the caller JWT/RLS, enforce route-specific roles, and fetch source/claim data server-side. `geminiAuth.test.ts` still covers only the non-anonymous user-shape helper; full mocked Auth/membership/role integration and live managed acceptance remain open.
+- The current CI workflow runs server tests, typecheck, production build, Playwright E2E and disposable PostgreSQL 17 migration/adversarial tests. It does not connect to the managed Supabase project.
+
+### Supabase Advisors
+
+Security issues: 9 authenticated SECURITY DEFINER warnings, 1 leaked-password-protection warning, and 1 informational private capability-table/no-policy finding. Performance issues: 15 unindexed foreign keys and 9 unused indexes. Health issues: 0. Leaked-password protection remains a free-tier limitation; no paid upgrade is proposed.
 
 **Milestone 2 remains OPEN.** No live schema/data, migration history, Auth/Storage configuration, secrets or deployments were changed.
-
 
 ## Current read-only review — 2026-11-30
 

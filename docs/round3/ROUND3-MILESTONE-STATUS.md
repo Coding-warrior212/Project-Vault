@@ -1,23 +1,39 @@
 # ProjectVault Round 3 — Milestone Status
 
-## Current verified snapshot — 2026-12-01
+## Current verified snapshot — 2026-12-02
 
-- Live GitHub branch API reports `round3-development` at `bd8cded8743882934e07bb134480044a76d735c5` (2026-11-30 06:03:38 UTC); branch protection is disabled.
-- GitHub compare against `main`: **321 ahead / 3 behind**, merge base `67cd33b0a003c7590c12f5d18a5b2a316167a1ea`.
-- Latest branch-head workflow [#46363712162](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46363712162) completed successfully on `bd8cded`; both PostgreSQL 17 database and application jobs succeeded.
+- Live GitHub branch API reports `round3-development` at `bf5b8a144d75c040db31523df6b7544cb6b47963` (2026-12-02 05:57:22 UTC). Branch protection is disabled and required status checks are off.
+- GitHub compare against `main`: **329 ahead / 3 behind**, merge base `67cd33b0a003c7590c12f5d18a5b2a316167a1ea`.
+- Latest branch-head workflow [#46820910396](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46820910396) completed successfully on `bf5b8a1`; both PostgreSQL 17 database/adversarial and application/server/typecheck/build/Playwright jobs passed.
 - PR #3 remains open, unmerged, and targets `main` from `fix/oauth-invite-reliability`.
-- Development contains 18 migration files. The connected hosted ledger contains 11 versions, and all 11 matching version-prefixed files are present in development; 7 development-only migrations remain unapplied.
-- Hosted project `asjxqshuvepjsqzttafc` is `ACTIVE_HEALTHY`, PostgreSQL 17.11.0.019. Read-only catalog checks confirm 14 public application tables with RLS 14/14, 56 public policies, 11 Realtime publication tables, and a private 50 MiB `projectvault-sources` bucket.
-- Hosted `anon` still has SELECT table privileges on all 14 application tables; ten SELECT policies include `anon`.
-- Hosted `workspace_members_delete_policy` does not exclude owner rows; `enforce_workspace_member_guards()` lacks `OWNER_DELETE_REQUIRES_TRANSFER`; the AFTER-trigger owner count does not lock/serialize owner removals.
-- Hosted `service_role` still has EXECUTE on `create_workspace_atomic`, `transfer_workspace_ownership_atomic`, and `change_workspace_member_role_atomic`.
-- `acldefault('f','postgres')` confirms PostgreSQL's implicit global PUBLIC EXECUTE default remains. Explicit `pg_default_acl` rows for `public` also grant anon/authenticated/service_role privileges on future tables, sequences and functions.
-- The development owner-transfer RPC locks workspace membership rows in deterministic order with `FOR UPDATE`; the local smoke suite verifies direct owner-delete denial and a sequential transfer, but contains no two-session concurrency test.
-- `deleteWorkspaceSource()` still removes Storage objects before deleting the source row and does not assert that the database delete affected a row. Recoverable cleanup remains an M4 reliability task.
-- Gemini server routes perform Auth validation, workspace membership checks and route-specific role checks; the current unit test covers only the non-anonymous user-shape helper. Live Gemini key availability and full managed integration remain unverified.
+- Development contains 18 migration files. The hosted ledger contains 11 versions; all 11 hosted versions have matching version-prefixed files in development, plus 7 development-only migrations.
+- Hosted project `asjxqshuvepjsqzttafc` is `ACTIVE_HEALTHY`, PostgreSQL 17.11.0.019. Read-only catalog checks confirm 14 public application tables with RLS 14/14, 56 public policies, 11 hosted migration versions, 11 Realtime publication tables, and a private 50 MiB `projectvault-sources` bucket.
+- Hosted `anon` retains SELECT table privileges on all 14 public application tables; ten SELECT policies include `anon`.
+- Hosted `workspace_members_delete_policy` does not exclude owner rows; `enforce_workspace_member_guards()` lacks `OWNER_DELETE_REQUIRES_TRANSFER`; the AFTER-trigger owner count does not serialize concurrent owner removals.
+- Hosted `service_role` retains EXECUTE on `create_workspace_atomic`, `transfer_workspace_ownership_atomic`, and `change_workspace_member_role_atomic`.
+- `acldefault('f','postgres'::regrole)` returns `{=X/postgres,postgres=X/postgres}`, confirming implicit global PUBLIC EXECUTE. Explicit `public` default ACLs also grant anon/authenticated/service_role privileges on future tables, sequences and functions.
+- Storage object DELETE is limited to authenticated owner/admin/editor membership derived from the workspace folder prefix; UPDATE is denied. The private bucket allows PDF, Markdown, plain text and octet-stream up to 50 MiB.
+- The Realtime messages SELECT policy is authenticated-only and checks private workspace topics against current membership. The hosted publication contains 11 public tables; actual managed Broadcast delivery/revocation behavior remains unverified.
+- Added `scripts/test-owner-transfer-concurrency.sh` and wired it into `scripts/validate-db-local.sh`. The test uses two real PostgreSQL sessions in disposable PostgreSQL 17: one transfer holds the workspace membership locks, a second transfer is confirmed blocked, then the first succeeds and the second is rejected with `OWNER_ONLY`; final state has exactly one owner. CI [#46820910396](https://github.com/Coding-warrior212/Project-Vault/actions/runs/46820910396) passed this test. This verifies competing transfer serialization in the local harness, not direct concurrent DELETE behavior or the managed Supabase project.
+- `deleteWorkspaceSource()` still deletes Storage objects before the source row and does not verify affected rows. A recoverable cleanup/outbox or compensation design remains an M4 task; reversing the order blindly risks orphaned private objects.
+- `loadWorkspaceData()` still issues six unpaginated workspace queries. Repository `supabase/config.toml` sets local `api.max_rows = 1000`; hosted `current_setting('pgrst.db_max_rows', true)` returned NULL, so the effective hosted cap is unknown. No truncation has been demonstrated.
+- Gemini routes validate Supabase Auth, reject anonymous users, check workspace membership through the caller JWT/RLS, enforce route-specific roles, and fetch workspace data server-side. The current unit test still covers only the non-anonymous user-shape helper; full Auth/membership/role integration and live key availability remain unverified.
+- Supabase Security issues: 9 authenticated SECURITY DEFINER warnings, 1 leaked-password-protection warning, 1 informational private capability-table finding. Performance issues: 15 unindexed foreign keys and 9 unused indexes. Health issues: 0. The leaked-password control remains a free-tier limitation; no paid upgrade is proposed.
 
-**Milestone 2 remains OPEN — no managed Supabase compatibility/security sign-off.** The migration-version mapping is complete, but seven development-only migrations have not been applied. No hosted migration, live schema/data change, Auth/Storage setting, deployment, merge, secret change or paid resource was used.
+### Current eight-milestone status
 
+| Milestone | Status | Remaining gate |
+|---|---|---|
+| M1 — Development foundation | In progress | 329-ahead/3-behind divergence; branch protection disabled; PR #3 still open against main |
+| M2 — Supabase foundation | **Open — no sign-off** | Hosted ACLs/default privileges, owner guard, service-role grants, managed PostgREST/Auth/Storage/Realtime and role/tenant acceptance |
+| M3 — Authentication & RBAC | Partial | Live Google provider/callback and email delivery; all five roles; invite lifecycle and Gemini integration tests |
+| M4 — Cloud persistence & Realtime | Partial | Recoverable Storage cleanup, high-volume pagination, managed Storage and Broadcast tests |
+| M5 — Promised improvements | Partial | Private GitHub OAuth/background sync and automatic graph dependency/staleness propagation |
+| M6 — Judge Demo | Browser isolation verified | Preserve isolated local-demo regression; demo is not managed-backend evidence |
+| M7 — Security & E2E | CI verified | Managed negative tests, role/tenant isolation, invite concurrency and Auth/Gemini integration |
+| M8 — Final submission/deployment | Not ready | Complete acceptance evidence, contribution statements and separately authorized release |
+
+**Milestone 2 remains OPEN — no managed Supabase compatibility/security sign-off.** Seven development-only migrations remain unapplied. No hosted migration, live schema/data change, Auth/Storage setting, deployment, merge, secret change or paid resource was used.
 
 ## Current verified snapshot — 2026-11-30
 
