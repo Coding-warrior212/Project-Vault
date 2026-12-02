@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-CONTAINER="\${1:?Pass the disposable PostgreSQL container name}"
+CONTAINER="${1:?Pass the disposable PostgreSQL container name}"
 OWNER_ID="22222222-2222-4222-8222-222222222222"
 TARGET_A="33333333-3333-4333-8333-333333333333"
 TARGET_B="44444444-4444-4444-8444-444444444444"
