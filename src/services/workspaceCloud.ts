@@ -206,8 +206,9 @@ export async function deleteWorkspaceSource(workspaceId: string, sourceId: strin
     const {error:storageError}=await db.storage.from(file.storage_bucket).remove([file.storage_path]);
     if(storageError)throw storageError;
   }
-  const {error}=await db.from('sources').delete().eq('workspace_id',ws).eq('id',sourceId);
+  const {data,error}=await db.from('sources').delete().eq('workspace_id',ws).eq('id',sourceId).select('id');
   if(error)throw error;
+  assertAffectedRows(data, 'Source was not deleted. Its cloud files may already have been removed; retry cleanup or contact a workspace owner.');
 }
 export async function uploadWorkspaceSourceFile(workspaceId: string, source: Source, file: File, cleanupSourceOnFailure = true) {
   const ws=requiredWorkspace(workspaceId); const db=client();
